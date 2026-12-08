@@ -1,0 +1,27 @@
+# Windows
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Credentials
+*.pem
+*.key
+*.pfx
+*.p12
+credentials
+secrets.json
+
+# Logs
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
