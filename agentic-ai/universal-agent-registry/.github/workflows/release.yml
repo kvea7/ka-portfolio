@@ -1,0 +1,44 @@
+name: Build and publish release images
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: Validate Compose stack before publication
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+          curl -fsS http://localhost:3000/
+          id=$(curl -fsS -H "X-API-Key: replace-with-a-long-random-key" -H "Content-Type: application/json" -d '{"plugin":"local","target":"."}' http://localhost:8000/api/v1/discovery/jobs | jq -r .id)
+          for i in $(seq 1 30); do
+            state=$(curl -fsS -H "X-API-Key: replace-with-a-long-random-key" http://localhost:8000/api/v1/discovery/jobs/$id | jq -r .status)
+            [ "$state" = completed ] && break
+            if [ "$state" = failed ] || [ "$state" = partial ]; then exit 1; fi
+            sleep 2
+          done
+          test "$state" = completed
+          curl -fsS -H "X-API-Key: replace-with-a-long-random-key" http://localhost:8000/api/v1/agents | jq -e '.total == 5'
+      - name: Publish immutable SHA-tagged images to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          base="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -t "$base/backend:sha-$GITHUB_SHA" .
+          docker build -t "$base/dashboard:sha-$GITHUB_SHA" frontend
+          docker push "$base/backend:sha-$GITHUB_SHA"
+          docker push "$base/dashboard:sha-$GITHUB_SHA"
+      - if: always()
+        run: docker compose down -v

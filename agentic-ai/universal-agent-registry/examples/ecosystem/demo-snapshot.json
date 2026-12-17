@@ -1,0 +1,29 @@
+{
+  "scope": "fictional-enterprise/demo",
+  "collector": "demo-inventory",
+  "reference": "demo-snapshot-01",
+  "observed_at": "2025-01-01T00:00:00Z",
+  "nodes": [
+    {"id":"u:analyst","name":"Demo analyst","kind":"user"},
+    {"id":"id:automation","name":"Automation service principal","kind":"identity"},
+    {"id":"agent:research","name":"Research agent","kind":"agent","approval":"approved"},
+    {"id":"ai:assistant","name":"Unapproved AI assistant","kind":"ai_app","approval":"unapproved","boundary":"external"},
+    {"id":"app:crm","name":"Approved CRM","kind":"saas_app","approval":"approved","boundary":"internal"},
+    {"id":"app:share","name":"Unapproved sharing SaaS","kind":"saas_app","approval":"unapproved","boundary":"external"},
+    {"id":"integration:sync","name":"Unapproved CRM sync connector","kind":"integration","approval":"unapproved","boundary":"external"},
+    {"id":"data:customer","name":"Synthetic customer dataset","kind":"data","sensitivity":"restricted"},
+    {"id":"tool:lookup","name":"Lookup tool","kind":"tool"}
+  ],
+  "edges": [
+    {"id":"e1","source":"u:analyst","target":"ai:assistant","relation":"uses","basis":"observed","reference":"demo-event-1"},
+    {"id":"e2","source":"u:analyst","target":"app:crm","relation":"uses","basis":"observed","reference":"demo-event-2"},
+    {"id":"e3","source":"agent:research","target":"id:automation","relation":"runs_as","basis":"declared","reference":"demo-manifest"},
+    {"id":"e4","source":"agent:research","target":"tool:lookup","relation":"invokes","basis":"declared","reference":"demo-manifest"},
+    {"id":"e5","source":"agent:research","target":"data:customer","relation":"reads","basis":"reported_policy","reference":"demo-policy-1"},
+    {"id":"e6","source":"agent:research","target":"ai:assistant","relation":"sends_to","basis":"declared","reference":"demo-manifest"},
+    {"id":"e7","source":"app:crm","target":"integration:sync","relation":"integrates_with","basis":"observed","reference":"demo-oauth-1"},
+    {"id":"e8","source":"integration:sync","target":"data:customer","relation":"reads","basis":"reported_policy","reference":"demo-policy-2"},
+    {"id":"e9","source":"integration:sync","target":"app:share","relation":"sends_to","basis":"observed","reference":"demo-event-3"},
+    {"id":"e10","source":"integration:sync","target":"app:crm","relation":"administers","basis":"reported_policy","reference":"demo-policy-3"}
+  ]
+}

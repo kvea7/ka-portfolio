@@ -1,0 +1,75 @@
+name: Registry CI
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: registry
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: registry_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U registry -d registry_test"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+    env:
+      DATABASE_URL: postgresql+psycopg://registry:test-password@localhost:5432/registry_test
+      TEST_DATABASE_URL: postgresql+psycopg://registry:test-password@localhost:5432/registry_test
+      REDIS_URL: redis://localhost:6379/0
+      TEST_REDIS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: alembic upgrade head
+      - run: alembic check
+      - run: alembic downgrade base
+      - run: python -m pytest -q
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+  compose-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait
+      - run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:3000/
+          job=$(curl -fsS -H "X-API-Key: replace-with-a-long-random-key" -H "Content-Type: application/json" -d '{"plugin":"local","target":"."}' http://localhost:8000/api/v1/discovery/jobs | jq -r .id)
+          for i in $(seq 1 30); do
+            status=$(curl -fsS -H "X-API-Key: replace-with-a-long-random-key" http://localhost:8000/api/v1/discovery/jobs/$job | jq -r .status)
+            if [ "$status" = completed ]; then break; fi
+            if [ "$status" = failed ] || [ "$status" = partial ]; then exit 1; fi
+            sleep 2
+          done
+          test "$status" = completed
+          curl -fsS -H "X-API-Key: replace-with-a-long-random-key" http://localhost:8000/api/v1/agents | jq -e '.total == 5'
+          sid=$(curl -fsS -H "X-API-Key: replace-with-a-long-random-key" -H "Content-Type: application/json" --data-binary @examples/ecosystem/demo-snapshot.json http://localhost:8000/api/v1/ecosystem/snapshots | jq -r .id)
+          curl -fsS -H "X-API-Key: replace-with-a-long-random-key" http://localhost:8000/api/v1/ecosystem/snapshots/$sid | jq -e '(.nodes | length) == 9 and (.edges | length) == 10 and (.findings | length) == 7'
+      - if: always()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down -v

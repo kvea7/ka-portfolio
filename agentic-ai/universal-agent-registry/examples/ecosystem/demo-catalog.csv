@@ -1,0 +1,10 @@
+id,kind,approval,sensitivity,boundary
+u:analyst,user,unknown,unknown,unknown
+id:automation,identity,unknown,unknown,unknown
+agent:research,agent,approved,unknown,unknown
+ai:assistant,ai_app,unapproved,unknown,external
+app:crm,saas_app,approved,unknown,internal
+app:share,saas_app,unapproved,unknown,external
+integration:sync,integration,unapproved,unknown,external
+data:customer,data,unknown,restricted,unknown
+tool:lookup,tool,unknown,unknown,unknown

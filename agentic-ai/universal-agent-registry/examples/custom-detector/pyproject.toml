@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "registry-example-detector"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["universal-agent-registry"]
+[project.entry-points."agent_registry.detectors"]
+acme = "acme_detector:rule"
+[tool.setuptools]
+py-modules = ["acme_detector"]

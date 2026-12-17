@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "agents": [
+    {
+      "path": "agents/crewai_agent.py",
+      "symbol": "researcher",
+      "framework": "CrewAI",
+      "links": [
+        {"kind":"identity","resource":"demo:role/research-reader","action":"assume"},
+        {"kind":"data","resource":"demo:s3/research-documents","action":"s3:GetObject","via_identity":"demo:role/research-reader","via_tool":"lookup_evidence"},
+        {"kind":"application","resource":"demo:research-catalog","action":"read","via_identity":"demo:role/research-reader","via_tool":"lookup_evidence"}
+      ]
+    },
+    {
+      "path": "agents/strands_agent.py",
+      "symbol": "support",
+      "framework": "Strands Agents",
+      "links": [
+        {"kind":"identity","resource":"demo:service-account/support-reader","action":"authenticate"},
+        {"kind":"application","resource":"demo:ticketing-system","action":"read","via_identity":"demo:service-account/support-reader","via_tool":"ticket_lookup"},
+        {"kind":"data","resource":"demo:ticketing/customer-tickets","action":"read","via_identity":"demo:service-account/support-reader","via_tool":"ticket_lookup"}
+      ]
+    }
+  ]
+}

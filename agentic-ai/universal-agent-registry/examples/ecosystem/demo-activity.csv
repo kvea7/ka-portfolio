@@ -1,0 +1,11 @@
+event_id,source_id,source_name,source_kind,target_id,target_name,target_kind,relation,basis,reference
+e1,u:analyst,Demo analyst,user,ai:assistant,Unapproved AI assistant,ai_app,uses,observed,demo-event-1
+e2,u:analyst,Demo analyst,user,app:crm,Approved CRM,saas_app,uses,observed,demo-event-2
+e3,agent:research,Research agent,agent,id:automation,Automation service principal,identity,runs_as,declared,demo-manifest
+e4,agent:research,Research agent,agent,tool:lookup,Lookup tool,tool,invokes,declared,demo-manifest
+e5,agent:research,Research agent,agent,data:customer,Synthetic customer dataset,data,reads,reported_policy,demo-policy-1
+e6,agent:research,Research agent,agent,ai:assistant,Unapproved AI assistant,ai_app,sends_to,declared,demo-manifest
+e7,app:crm,Approved CRM,saas_app,integration:sync,Unapproved CRM sync connector,integration,integrates_with,observed,demo-oauth-1
+e8,integration:sync,Unapproved CRM sync connector,integration,data:customer,Synthetic customer dataset,data,reads,reported_policy,demo-policy-2
+e9,integration:sync,Unapproved CRM sync connector,integration,app:share,Unapproved sharing SaaS,saas_app,sends_to,observed,demo-event-3
+e10,integration:sync,Unapproved CRM sync connector,integration,app:crm,Approved CRM,saas_app,administers,reported_policy,demo-policy-3
